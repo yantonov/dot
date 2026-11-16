@@ -19,6 +19,9 @@ mkdir -p "${TARGET_DIR}"
 
 TARGET="${TARGET_DIR}/${BINARY_NAME}"
 
-cp "$(pwd)/target/release/${BINARY_NAME}" "${TARGET}"
+# Renamed into place rather than copied over the old file: on Windows `cp` onto
+# a running process's executable fails with "Device or resource busy".
+cp "$(pwd)/target/release/${BINARY_NAME}" "${TARGET}.tmp"
+mv -f "${TARGET}.tmp" "${TARGET}"
 
 echo "Installed ${BINARY_NAME} to ${TARGET}"

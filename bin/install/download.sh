@@ -118,8 +118,11 @@ mkdir -p "${TARGET_DIR}"
 # of assuming it always matches APP_NAME.
 BINARY_NAME="$(basename "${BIN_PATH}")"
 
-# Copy binary to the target directory
-cp "${BIN_PATH}" "${TARGET_DIR}/${BINARY_NAME}"
+# Copy binary to the target directory, then rename over the old one: on Windows
+# `cp` onto a running process's executable fails with "Device or resource busy",
+# while a rename succeeds because it unlinks the entry the process already holds.
+cp "${BIN_PATH}" "${TARGET_DIR}/${BINARY_NAME}.tmp"
+mv -f "${TARGET_DIR}/${BINARY_NAME}.tmp" "${TARGET_DIR}/${BINARY_NAME}"
 chmod +x "${TARGET_DIR}/${BINARY_NAME}"
 
 # Cleanup

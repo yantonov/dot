@@ -11,15 +11,15 @@ pub struct LoggedOperation<'a> {
 impl FileOperation for LoggedOperation<'_> {
     fn call(&self, context: &FileOperationContext<'_>, entry: &DirEntry) -> Result<(), String> {
         let result = self.operation.call(context, entry);
-        let entry_path_str = entry.path().to_str().ok_or("cannot get file name")?;
+        let entry_path = entry.path().display();
         if let Err(e) = &result {
             context
                 .logger()
-                .log(LogLevel::Error, &format!("{} - {}", entry_path_str, e))
+                .log(LogLevel::Error, &format!("{} - {}", entry_path, e))
         } else if !context.dry_run() {
             context.logger().log(
                 LogLevel::Info,
-                &format!("[{}] - {}", green("Ok"), entry_path_str),
+                &format!("[{}] - {}", green("Ok"), entry_path),
             )
         }
         result
@@ -35,7 +35,6 @@ impl LoggedOperation<'_> {
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
-    use std::ffi::OsString;
     use std::fs;
     use std::path::Path;
 
@@ -134,33 +133,5 @@ mod tests {
 
         assert_eq!(run(&operation, &path, true, true), Ok(()));
         assert_eq!(operation.calls.get(), 1);
-    }
-
-    #[cfg(unix)]
-    fn non_utf8_name() -> OsString {
-        use std::os::unix::ffi::OsStringExt;
-        OsString::from_vec(vec![b'x', 0xff])
-    }
-
-    #[cfg(windows)]
-    fn non_utf8_name() -> OsString {
-        use std::os::windows::ffi::OsStringExt;
-        // an unpaired surrogate has no UTF-8 encoding
-        OsString::from_wide(&[b'x' as u16, 0xd800])
-    }
-
-    #[test]
-    fn path_that_is_not_utf8_reports_a_file_name_error() {
-        let dir = TempDir::new().expect("tempdir");
-        let subdirectory = dir.path().join(non_utf8_name());
-        fs::create_dir(&subdirectory).expect("create directory");
-        let path = subdirectory.join("file.txt");
-        fs::write(&path, "content").expect("write file");
-        let operation = RecordingOperation::returning(Ok(()));
-
-        assert_eq!(
-            run(&operation, &path, false, false),
-            Err("cannot get file name".to_string())
-        );
     }
 }

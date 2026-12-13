@@ -1,4 +1,4 @@
-.PHONY: help help-all build release test fmt clippy check clean outdated install install-from-source tag-release
+.PHONY: help help-all build release test coverage fmt clippy check clean outdated install install-from-source tag-release
 
 CARGO := cargo
 EXECUTABLE := $(notdir $(CURDIR))
@@ -15,6 +15,9 @@ release:
 
 test:
 	$(CARGO) test
+
+coverage:
+	$(CARGO) llvm-cov
 
 fmt:
 	$(CARGO) fmt --check
@@ -48,6 +51,7 @@ help:
 	@echo "  build    - Compile (debug)"
 	@echo "  release  - Compile (release)"
 	@echo "  test     - Run tests"
+	@echo "  coverage - Coverage report (requires cargo-llvm-cov)"
 	@echo "  install  - Build in release mode and copy to ~/.local/bin"
 	@echo ""
 	@echo "Run 'make help-all' for the full list, including internal targets."
@@ -58,6 +62,7 @@ help-all:
 	@echo "  build              - Compile (debug)"
 	@echo "  release            - Compile (release)"
 	@echo "  test               - Run tests"
+	@echo "  coverage           - Coverage report (requires cargo-llvm-cov)"
 	@echo "  install            - Build in release mode and copy to ~/.local/bin"
 	@echo ""
 	@echo "Internal targets (typically called via check or build):"

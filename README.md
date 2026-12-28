@@ -11,6 +11,7 @@ This tool provides you with all the required automation by a single command.
 3. [Windows specifics](#windows-specifics)
 4. [Technical notes](#technical-notes)
 5. [Inspired by](#inspired-by)
+6. [Documentation index](docs/index.md)
 
 ## Mechanics
 Dot tool iterates over the current directory (including subdirectories) and creates symbolic links from ${HOME} to all files inside the current directory.
@@ -61,7 +62,7 @@ Creating symlinks on Windows needs either Developer Mode or the
 `SeCreateSymbolicLinkPrivilege` privilege; running as an administrator is not
 the requirement. See [docs/windows.md](docs/windows.md).
 
-## Tecnhical remarks
+## Technical notes
 1. This implementation supports the simplest scenario to create symlinks, restore a regular file, and creating backup files before any symlink is introduced.
 2. The composition of settings for different operation systems/platforms/devices can be done manually.  
 [common unix settings](https://github.com/yantonov/sh/tree/master/nix/dotfiles)  

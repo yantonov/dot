@@ -54,7 +54,7 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
 }
 
 // UTC rather than local time: avoids pulling in a timezone-aware crate for a
-// value that only needs to be unique and human-readable.
+// human-readable timestamp with one-second precision.
 fn get_timestamp_string() -> String {
     let total_secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)

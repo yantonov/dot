@@ -66,7 +66,9 @@ tests/
 
 6. **Backup naming**: `<filename>.bak.YYYY-MM-DD_HH-MM-SS` (UTC). Timestamp
    computed using Howard Hinnant's `civil_from_days` algorithm — no timezone
-   crate dependency.
+   crate dependency. The naming scheme assumes at most one backup per target
+   path per second. If two runs back up the same path in the same UTC second,
+   the later backup overwrites the earlier one.
 
 7. **No directories linked**: Only regular files generate symlinks. Missing
    parent directories in the target are created with `create_dir_all`. No "tree

@@ -18,3 +18,10 @@ pub fn target_path(context: &FileOperationContext, entry: &DirEntry) -> Result<P
     let file_name = get_relative_file_name(context.source_directory(), entry)?;
     Ok(context.target_directory().join(file_name))
 }
+
+pub fn is_linked_to_source(target: &Path, source: &Path) -> bool {
+    target.is_symlink()
+        && target
+            .canonicalize()
+            .is_ok_and(|destination| source.canonicalize().is_ok_and(|path| path == destination))
+}

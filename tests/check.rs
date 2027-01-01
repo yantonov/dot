@@ -67,3 +67,25 @@ fn fails_when_only_some_files_are_linked() {
         "check should fail when a source file has no link"
     );
 }
+
+#[test]
+fn recognizes_relative_link_through_another_symlink() {
+    if !symlinks_supported() {
+        eprintln!("skipping: symlinks not supported in this environment");
+        return;
+    }
+    let (source, target) = source_and_target();
+    let file = source.path().join("bashrc");
+    fs::write(&file, "settings").unwrap();
+    symlink::symlink_file(&file, target.path().join("alias")).unwrap();
+    let link = target.path().join("bashrc");
+    symlink::symlink_file("alias", &link).unwrap();
+
+    assert!(
+        dot_with_dirs(&source, &target)
+            .arg("check")
+            .status()
+            .unwrap()
+            .success()
+    );
+}

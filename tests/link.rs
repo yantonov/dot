@@ -336,3 +336,69 @@ fn link_reports_missing_symlink_support_and_changes_nothing() {
         "old content"
     );
 }
+
+#[test]
+fn preserves_relative_link_to_source_without_backup() {
+    if !symlinks_supported() {
+        eprintln!("skipping: symlinks not supported in this environment");
+        return;
+    }
+    let target = tempfile::tempdir().unwrap();
+    let source = tempfile::tempdir_in(target.path()).unwrap();
+    let file = source.path().join("bashrc");
+    fs::write(&file, "settings").unwrap();
+    let relative = file.strip_prefix(target.path()).unwrap();
+    let link = target.path().join("bashrc");
+    symlink::symlink_file(relative, &link).unwrap();
+
+    let preview = dot_with_dirs(&source, &target)
+        .args(["--dry-run", "link"])
+        .output()
+        .unwrap();
+    assert!(preview.status.success());
+    assert!(preview.stdout.is_empty());
+
+    assert!(
+        dot_with_dirs(&source, &target)
+            .arg("link")
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert_eq!(fs::read_link(link).unwrap(), relative);
+    assert_eq!(fs::read_dir(target.path()).unwrap().count(), 2);
+}
+
+#[test]
+fn backs_up_and_replaces_relative_link_to_another_file() {
+    if !symlinks_supported() {
+        eprintln!("skipping: symlinks not supported in this environment");
+        return;
+    }
+    let (source, target) = source_and_target();
+    let file = source.path().join("bashrc");
+    fs::write(&file, "new").unwrap();
+    fs::write(target.path().join("previous"), "old").unwrap();
+    let link = target.path().join("bashrc");
+    symlink::symlink_file("previous", &link).unwrap();
+
+    assert!(
+        dot_with_dirs(&source, &target)
+            .arg("link")
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert_eq!(link.canonicalize().unwrap(), file.canonicalize().unwrap());
+    let backup = fs::read_dir(target.path())
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|p| {
+            p.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("bashrc.bak.")
+        })
+        .unwrap();
+    assert_eq!(fs::read_to_string(backup).unwrap(), "old");
+}

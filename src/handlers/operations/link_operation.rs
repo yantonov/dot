@@ -5,7 +5,7 @@ use walkdir::DirEntry;
 use crate::handlers::operations::backup::name_convention::get_backup_file_path;
 use crate::handlers::utils::file_operation::FileOperation;
 use crate::handlers::utils::file_operation_context::FileOperationContext;
-use crate::handlers::utils::file_utils::target_path;
+use crate::handlers::utils::file_utils::{is_linked_to_source, target_path};
 
 pub struct LinkFileOperation {}
 
@@ -19,20 +19,8 @@ fn get_temporary_link_path(target_file_path: &Path) -> Result<PathBuf, String> {
 }
 
 impl LinkFileOperation {
-    fn is_linked_to_source(&self, target_path: &Path, source_path: &Path) -> bool {
-        std::fs::read_link(target_path).is_ok_and(|link| link.as_path() == source_path)
-    }
-
-    fn needs_backup(&self, target_path: &Path, source_path: &Path) -> bool {
-        target_path.exists() && !self.is_linked_to_source(target_path, source_path)
-    }
-
-    fn create_backup_file(
-        &self,
-        target_path: &Path,
-        source_path: &Path,
-    ) -> Result<Option<PathBuf>, String> {
-        if !self.needs_backup(target_path, source_path) {
+    fn create_backup_file(&self, target_path: &Path) -> Result<Option<PathBuf>, String> {
+        if !target_path.exists() {
             return Ok(None);
         }
 
@@ -50,7 +38,7 @@ impl LinkFileOperation {
         target_file_path: &Path,
         source_file_path: &Path,
     ) -> Result<(), String> {
-        if self.needs_backup(target_file_path, source_file_path) {
+        if target_file_path.exists() {
             let backup_file_path = get_backup_file_path(target_file_path)?;
             context.logger().log_dry_run_plan(&format!(
                 "would back up {} to {}, then link it to {}",
@@ -58,7 +46,7 @@ impl LinkFileOperation {
                 backup_file_path.display(),
                 source_file_path.display()
             ));
-        } else if !target_file_path.exists() {
+        } else {
             context.logger().log_dry_run_plan(&format!(
                 "would link {} to {}",
                 target_file_path.display(),
@@ -121,21 +109,19 @@ impl FileOperation for LinkFileOperation {
         let target_file_path = target_file_pathbuf.as_path();
         let source_file_path = entry.path();
 
-        if context.dry_run() {
-            return self.describe_plan(context, target_file_path, source_file_path);
+        if is_linked_to_source(target_file_path, source_file_path) {
+            return Ok(());
         }
 
-        // nothing to do for a file that is already linked, and replacing the
-        // symlink with an identical one is a chance to lose it for nothing
-        if self.is_linked_to_source(target_file_path, source_file_path) {
-            return Ok(());
+        if context.dry_run() {
+            return self.describe_plan(context, target_file_path, source_file_path);
         }
 
         self.create_parent_directory(target_file_path)?;
 
         let temporary_link_path = self.create_temporary_link(target_file_path, source_file_path)?;
 
-        let backup_file_path = match self.create_backup_file(target_file_path, source_file_path) {
+        let backup_file_path = match self.create_backup_file(target_file_path) {
             Ok(backup_file_path) => backup_file_path,
             Err(e) => {
                 self.discard(temporary_link_path.as_path(), &None);

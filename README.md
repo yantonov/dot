@@ -18,6 +18,11 @@ Dot tool iterates over the current directory (including subdirectories) and crea
 
 Source, target directories can be paramerized, HOME is the reasonable default.
 
+If a symlink resolves to the corresponding source file, `dot check` accepts it
+and `dot link` leaves it unchanged without creating a backup. This includes
+relative links and chains of symlinks. `dot unlink` replaces only the target
+symlink with a regular copy of the source file.
+
 Before replacing an existing target file, `dot link` backs up its contents.
 If the target is a dangling symlink (its destination is missing), `dot link`
 replaces it without saving the old link or its destination path.

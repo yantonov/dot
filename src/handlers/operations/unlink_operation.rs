@@ -1,20 +1,10 @@
-use std::path::Path;
-
 use walkdir::DirEntry;
 
 use crate::handlers::utils::file_operation::FileOperation;
 use crate::handlers::utils::file_operation_context::FileOperationContext;
-use crate::handlers::utils::file_utils::target_path;
+use crate::handlers::utils::file_utils::{is_linked_to_source, target_path};
 
 pub struct UnlinkFileOperation {}
-
-impl UnlinkFileOperation {
-    fn is_linked_to_source(&self, target_file_path: &Path, source_file_path: &Path) -> bool {
-        target_file_path.exists()
-            && std::fs::read_link(target_file_path)
-                .is_ok_and(|link| link.as_path() == source_file_path)
-    }
-}
 
 impl FileOperation for UnlinkFileOperation {
     fn call(&self, context: &FileOperationContext, entry: &DirEntry) -> Result<(), String> {
@@ -22,7 +12,7 @@ impl FileOperation for UnlinkFileOperation {
         let target_file_path = target_file_pathbuf.as_path();
         let source_file_path = entry.path();
 
-        if !self.is_linked_to_source(target_file_path, source_file_path) {
+        if !is_linked_to_source(target_file_path, source_file_path) {
             return Ok(());
         }
 

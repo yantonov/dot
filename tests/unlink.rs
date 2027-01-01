@@ -80,3 +80,28 @@ fn does_nothing_when_target_was_never_linked() {
     assert!(status.success());
     assert!(!target.path().join("bashrc").exists());
 }
+
+#[test]
+fn recognizes_relative_link_through_another_symlink() {
+    if !symlinks_supported() {
+        eprintln!("skipping: symlinks not supported in this environment");
+        return;
+    }
+    let (source, target) = source_and_target();
+    let file = source.path().join("bashrc");
+    fs::write(&file, "settings").unwrap();
+    symlink::symlink_file(&file, target.path().join("alias")).unwrap();
+    let link = target.path().join("bashrc");
+    symlink::symlink_file("alias", &link).unwrap();
+
+    assert!(
+        dot_with_dirs(&source, &target)
+            .arg("unlink")
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(!link.is_symlink());
+    assert_eq!(fs::read_to_string(link).unwrap(), "settings");
+    assert!(target.path().join("alias").is_symlink());
+}

@@ -30,7 +30,9 @@ fn reports_source_errors_and_continues_to_later_files() {
         let output = dot_with_dirs(&source, &target).args(args).output().unwrap();
         let log = String::from_utf8_lossy(&output.stdout);
         assert!(!output.status.success(), "{args:?}: {log}");
-        assert!(log.contains("blocked"), "{log}");
+        let errors = String::from_utf8_lossy(&output.stderr);
+        assert!(errors.contains("blocked"), "{errors}");
+        assert!(!log.contains("blocked"), "{log}");
         assert!(log.contains("visible"), "{log}");
     }
 }
@@ -56,7 +58,9 @@ fn reports_backup_errors_and_continues_to_other_directories() {
             .unwrap();
         let log = String::from_utf8_lossy(&output.stdout);
         assert!(!output.status.success(), "{command}: {log}");
-        assert!(log.contains("blocked"), "{log}");
+        let errors = String::from_utf8_lossy(&output.stderr);
+        assert!(errors.contains("blocked"), "{errors}");
+        assert!(!log.contains("blocked"), "{log}");
         if command == "list" {
             assert!(log.contains("visible.bak."), "{log}");
         }
@@ -89,5 +93,6 @@ fn check_fails_when_a_linked_source_directory_becomes_unreadable() {
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stdout).contains("blocked"));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("blocked"));
 }

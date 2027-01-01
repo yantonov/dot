@@ -4,7 +4,7 @@
 - Functions return `Result<(), String>` (not `Box<dyn Error>`) — errors are
   simple strings composed at the call site.
 - No third-party color/logging crate — ANSI escape codes are hand-rolled in
-  `log/mod.rs` and only activated when stdout is a terminal.
+  `log/mod.rs` and only activated when the destination stream is a terminal.
 - `Environment` is a plain struct (not a trait) with two `PathBuf` fields.
 - `Arguments` wraps `Opts` — it's not a plain clap struct, providing methods
   like `command()`, `verbose()`, `dry_run()`, and validated

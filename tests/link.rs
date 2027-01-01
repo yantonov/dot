@@ -224,10 +224,11 @@ fn link_reports_missing_symlink_support_and_changes_nothing() {
         .output()
         .expect("failed to run dot");
     assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
     assert!(
-        String::from_utf8_lossy(&output.stdout).contains("cannot create symbolic links"),
+        String::from_utf8_lossy(&output.stderr).contains("cannot create symbolic links"),
         "expected a symlink support error, got {:?}",
-        String::from_utf8_lossy(&output.stdout)
+        String::from_utf8_lossy(&output.stderr)
     );
 
     let entries: Vec<_> = fs::read_dir(target.path())
@@ -320,8 +321,9 @@ fn rejects_identical_directories_before_linking() {
 
     let output = dot_with_dirs(&dir, &dir).arg("link").output().unwrap();
     assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
     assert!(
-        String::from_utf8_lossy(&output.stdout)
+        String::from_utf8_lossy(&output.stderr)
             .contains("source and target directories must differ")
     );
     assert_eq!(fs::read_to_string(file).unwrap(), "original");
@@ -338,8 +340,9 @@ fn dry_run_rejects_identical_directories_with_default_paths() {
         .output()
         .unwrap();
     assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
     assert!(
-        String::from_utf8_lossy(&output.stdout)
+        String::from_utf8_lossy(&output.stderr)
             .contains("source and target directories must differ")
     );
 }
@@ -353,8 +356,9 @@ fn rejects_nested_target_before_linking_or_previewing() {
     for args in [&["link"][..], &["--dry-run", "link"][..]] {
         let output = dot_with_dirs(&source, &target).args(args).output().unwrap();
         assert!(!output.status.success());
+        assert!(output.stdout.is_empty());
         assert!(
-            String::from_utf8_lossy(&output.stdout)
+            String::from_utf8_lossy(&output.stderr)
                 .contains("target directory must not be inside the source directory")
         );
         assert_eq!(fs::read_dir(target.path()).unwrap().count(), 0);

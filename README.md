@@ -59,6 +59,7 @@ Use `--dry-run` with `link`, `unlink`, or `backup remove` to see what would be d
 dot --dry-run link
 ```
 
+Listings, verbose messages and dry-run plans go to stdout. Errors go to stderr.
 If a directory cannot be read, `dot` reports the error, continues with other
 accessible files and exits with a nonzero status. Backup commands treat a
 missing target subdirectory as having no backups.

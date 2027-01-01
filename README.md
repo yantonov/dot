@@ -18,7 +18,14 @@ Dot tool iterates over the current directory (including subdirectories) and crea
 
 Source, target directories can be paramerized, HOME is the reasonable default.
 
-Backup files will be generated before the creation of symbolic links (to preserve the existing content of the files that may be different than those you want to link).  
+Before replacing an existing target file, `dot link` backs up its contents.
+If the target is a dangling symlink (its destination is missing), `dot link`
+replaces it without saving the old link or its destination path.
+
+For each source file, `dot backup remove` looks in the corresponding target
+directory for names matching `<filename>.bak.YYYY-MM-DD_HH-MM-SS`. It removes
+matching files and symlinks even if another tool created them. Preview the
+removal with `dot --dry-run backup remove`.
 
 No specific layout (directory structure) or additional configuration files are required, just run the program inside the directory which contains your dot files.
 

@@ -14,11 +14,26 @@ pub fn list_backup_files(
         .parent()
         .ok_or("cannot get parent directory")?;
 
-    Ok(WalkDir::new(target_file_directory)
+    let mut files = Vec::new();
+    for candidate in WalkDir::new(target_file_directory)
         .max_depth(1)
-        .sort_by(|a, b| a.file_name().cmp(b.file_name()))
-        .into_iter()
-        .filter_map(|entry| entry.ok())
-        .filter(|candidate| is_backup_file(entry.file_name(), candidate.file_name()))
-        .collect())
+        .sort_by_file_name()
+    {
+        let candidate = match candidate {
+            Ok(candidate) => candidate,
+            Err(error)
+                if error.depth() == 0
+                    && error
+                        .io_error()
+                        .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound) =>
+            {
+                return Ok(Vec::new());
+            }
+            Err(error) => return Err(error.to_string()),
+        };
+        if is_backup_file(entry.file_name(), candidate.file_name()) {
+            files.push(candidate);
+        }
+    }
+    Ok(files)
 }

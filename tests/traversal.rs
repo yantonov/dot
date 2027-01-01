@@ -1,0 +1,93 @@
+#![cfg(unix)]
+
+mod common;
+
+use common::{dot_with_dirs, source_and_target, symlinks_supported};
+use std::fs;
+
+fn deny_listing(dir: &std::path::Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+
+    fs::set_permissions(dir, fs::Permissions::from_mode(0o300)).unwrap();
+    if fs::read_dir(dir).is_ok() {
+        eprintln!("skipping: this user can list directories without permission");
+        return false;
+    }
+    true
+}
+
+#[test]
+fn reports_source_errors_and_continues_to_later_files() {
+    let (source, target) = source_and_target();
+    let blocked = source.path().join("blocked");
+    fs::create_dir(&blocked).unwrap();
+    fs::write(source.path().join("visible"), "settings").unwrap();
+    if !deny_listing(&blocked) {
+        return;
+    }
+
+    for args in [&["list"][..], &["--dry-run", "link"][..]] {
+        let output = dot_with_dirs(&source, &target).args(args).output().unwrap();
+        let log = String::from_utf8_lossy(&output.stdout);
+        assert!(!output.status.success(), "{args:?}: {log}");
+        assert!(log.contains("blocked"), "{log}");
+        assert!(log.contains("visible"), "{log}");
+    }
+}
+
+#[test]
+fn reports_backup_errors_and_continues_to_other_directories() {
+    let (source, target) = source_and_target();
+    fs::create_dir(source.path().join("blocked")).unwrap();
+    fs::write(source.path().join("blocked/settings"), "").unwrap();
+    fs::write(source.path().join("visible"), "").unwrap();
+    let backup = target.path().join("visible.bak.2025-01-02_03-04-05");
+    fs::write(&backup, "old").unwrap();
+    let blocked = target.path().join("blocked");
+    fs::create_dir(&blocked).unwrap();
+    if !deny_listing(&blocked) {
+        return;
+    }
+
+    for command in ["list", "remove"] {
+        let output = dot_with_dirs(&source, &target)
+            .args(["backup", command])
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&output.stdout);
+        assert!(!output.status.success(), "{command}: {log}");
+        assert!(log.contains("blocked"), "{log}");
+        if command == "list" {
+            assert!(log.contains("visible.bak."), "{log}");
+        }
+    }
+    assert!(!backup.exists());
+}
+
+#[test]
+fn check_fails_when_a_linked_source_directory_becomes_unreadable() {
+    if !symlinks_supported() {
+        eprintln!("skipping: symlinks not supported in this environment");
+        return;
+    }
+    let (source, target) = source_and_target();
+    let blocked = source.path().join("blocked");
+    fs::create_dir(&blocked).unwrap();
+    fs::write(blocked.join("settings"), "settings").unwrap();
+    assert!(
+        dot_with_dirs(&source, &target)
+            .arg("link")
+            .status()
+            .unwrap()
+            .success()
+    );
+    if !deny_listing(&blocked) {
+        return;
+    }
+    let output = dot_with_dirs(&source, &target)
+        .arg("check")
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stdout).contains("blocked"));
+}

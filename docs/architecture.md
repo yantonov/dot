@@ -46,9 +46,9 @@ tests/
    filters out directories, and calls the operation on each file.
 
 2. **LoggedOperation decorator**: Wraps any `FileOperation` to add per-file
-   logging (`[Ok]` in green on success, `[Error]` in red on failure). The
-   decorator also ensures that a failure on one file doesn't stop processing of
-   the rest (fold-based iteration, not `try_fold`).
+   logging (`[Ok]` in green on success, `[Error]` in red on failure). `iterate_files()`
+   logs traversal errors directly and continues after traversal or operation
+   failures, returning an error if any occurred.
 
 3. **FileOperationContext**: Read-only struct holding target directory, source
    directory, logger reference, and dry_run flag. Passed to every

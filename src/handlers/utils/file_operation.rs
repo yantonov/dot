@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use crate::handlers::utils::file_operation_context::FileOperationContext;
+use crate::log::LogLevel;
 use walkdir::{DirEntry, WalkDir};
 
 pub trait FileOperation {
@@ -12,21 +13,21 @@ pub fn iterate_files(
     context: &FileOperationContext<'_>,
     file_operation: &dyn FileOperation,
 ) -> Result<(), String> {
-    // every entry must be processed even after an earlier one fails, so each
-    // failing file gets reported instead of stopping at the first error -
-    // try_fold's short-circuit-on-Err behavior would be wrong here.
-    #[allow(clippy::manual_try_fold)]
-    let result = WalkDir::new(root)
-        .sort_by(|a, b| a.file_name().cmp(b.file_name()))
-        .into_iter()
-        .filter_map(|entry| entry.ok())
-        .filter(|entry| !entry.file_type().is_dir())
-        .fold(Ok(()), |result, entry| {
-            let operation_result = file_operation.call(context, &entry);
-            match operation_result {
-                Ok(_) => result,
-                Err(_) => operation_result,
+    let mut result = Ok(());
+    for entry in WalkDir::new(root).sort_by_file_name() {
+        match entry {
+            Ok(entry) if entry.file_type().is_dir() => continue,
+            Ok(entry) => {
+                if let Err(message) = file_operation.call(context, &entry) {
+                    result = Err(message);
+                }
             }
-        });
+            Err(error) => {
+                let message = error.to_string();
+                context.logger().log(LogLevel::Error, &message);
+                result = Err(message);
+            }
+        }
+    }
     result
 }

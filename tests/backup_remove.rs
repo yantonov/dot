@@ -67,3 +67,18 @@ fn dry_run_does_not_remove_backup_files() {
         "dry run must not remove the backup file"
     );
 }
+
+#[test]
+fn missing_target_subdirectory_has_no_backups() {
+    let (source, target) = source_and_target();
+    fs::create_dir(source.path().join("nested")).unwrap();
+    fs::write(source.path().join("nested/settings"), "").unwrap();
+    for command in ["list", "remove"] {
+        let output = dot_with_dirs(&source, &target)
+            .args(["backup", command])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert!(output.stdout.is_empty());
+    }
+}

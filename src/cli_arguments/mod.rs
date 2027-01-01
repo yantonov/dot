@@ -35,7 +35,7 @@ pub enum Command {
     )]
     Unlink(Unlink),
     #[clap(
-        about = "list files (recursively) inside the current directory",
+        about = "list regular files recursively in the source directory",
         display_order = 2
     )]
     List(List),

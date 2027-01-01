@@ -43,7 +43,8 @@ tests/
 1. **FileOperation trait**: Every operation (link, unlink, list, check, backup
    list, backup remove) implements `FileOperation` with a single `call(context,
    entry)` method. `iterate_files()` walks the source directory with `WalkDir`,
-   filters out directories, and calls the operation on each file.
+   and calls the operation only for entries where `entry.file_type().is_file()`
+   is true. This skips special files and symlinks without following them.
 
 2. **LoggedOperation decorator**: Wraps any `FileOperation` to add per-file
    logging (`[Ok]` in green on success, `[Error]` in red on failure). `iterate_files()`

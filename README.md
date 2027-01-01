@@ -14,7 +14,14 @@ This tool provides you with all the required automation by a single command.
 6. [Documentation index](docs/index.md)
 
 ## Mechanics
-Dot tool iterates over the current directory (including subdirectories) and creates symbolic links from ${HOME} to all files inside the current directory.
+By default, `dot link` creates symlinks in `$HOME` to regular files in the
+current directory and its subdirectories.
+
+All commands, including dry runs, process only regular files in the source
+tree. This includes hidden and executable files. They silently skip symlinks
+(including links to files, links to directories and dangling links), named
+pipes, sockets and devices. If a source entry is a symlink, `dot unlink`
+leaves any existing target link for that entry in place.
 
 Use `--source` and `--target` to override the current directory and `$HOME`.
 You only need to set `$HOME` if you omit `--target`.

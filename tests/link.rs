@@ -448,3 +448,47 @@ fn default_target_requires_home() {
             .contains("HOME environment variable is not defined")
     );
 }
+
+#[test]
+fn skips_source_symlinks_across_commands() {
+    if !symlinks_supported() {
+        eprintln!("skipping: symlinks not supported in this environment");
+        return;
+    }
+    let (source, target) = source_and_target();
+    let outside = tempfile::tempdir().unwrap();
+    let file = outside.path().join("settings");
+    fs::write(&file, "settings").unwrap();
+    let alias = source.path().join("alias");
+    symlink::symlink_file(&file, &alias).unwrap();
+    symlink::symlink_dir(outside.path(), source.path().join("directory")).unwrap();
+    symlink::symlink_file(
+        outside.path().join("missing"),
+        source.path().join("dangling"),
+    )
+    .unwrap();
+
+    let run = |args: &[&str]| {
+        let output = dot_with_dirs(&source, &target).args(args).output().unwrap();
+        assert!(output.status.success(), "{args:?}: {output:?}");
+        assert!(output.stdout.is_empty(), "{args:?}: {output:?}");
+        assert!(output.stderr.is_empty(), "{args:?}: {output:?}");
+    };
+    run(&["list"]);
+    run(&["--dry-run", "link"]);
+    run(&["link"]);
+    run(&["check"]);
+    assert_eq!(fs::read_dir(target.path()).unwrap().count(), 0);
+
+    let linked = target.path().join("alias");
+    symlink::symlink_file(&alias, &linked).unwrap();
+    let backup = target.path().join("alias.bak.2025-01-02_03-04-05");
+    fs::write(&backup, "old").unwrap();
+    run(&["--dry-run", "unlink"]);
+    run(&["unlink"]);
+    run(&["backup", "list"]);
+    run(&["--dry-run", "backup", "remove"]);
+    run(&["backup", "remove"]);
+    assert_eq!(fs::read_link(linked).unwrap(), alias);
+    assert_eq!(fs::read_to_string(backup).unwrap(), "old");
+}

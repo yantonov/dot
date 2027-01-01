@@ -16,7 +16,7 @@ pub fn iterate_files(
     let mut result = Ok(());
     for entry in WalkDir::new(root).sort_by_file_name() {
         match entry {
-            Ok(entry) if entry.file_type().is_dir() => continue,
+            Ok(entry) if !entry.file_type().is_file() => continue,
             Ok(entry) => {
                 if let Err(message) = file_operation.call(context, &entry) {
                     result = Err(message);

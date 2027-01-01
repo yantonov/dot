@@ -96,3 +96,42 @@ fn check_fails_when_a_linked_source_directory_becomes_unreadable() {
     assert!(output.stdout.is_empty());
     assert!(String::from_utf8_lossy(&output.stderr).contains("blocked"));
 }
+
+#[test]
+fn lists_nested_executable_files_but_skips_pipes_and_sockets() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::net::UnixListener;
+
+    let (source, target) = source_and_target();
+    let nested = source.path().join("nested");
+    fs::create_dir(&nested).unwrap();
+    let file = nested.join(".profile");
+    fs::write(&file, "settings").unwrap();
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+    let _socket = match UnixListener::bind(source.path().join("socket")) {
+        Ok(socket) => Some(socket),
+        Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
+            eprintln!("skipping socket coverage: {error}");
+            None
+        }
+        Err(error) => panic!("cannot create test socket: {error}"),
+    };
+    assert!(
+        std::process::Command::new("mkfifo")
+            .arg(source.path().join("pipe"))
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    let output = dot_with_dirs(&source, &target)
+        .arg("list")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    assert!(output.stderr.is_empty());
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap().trim_end(),
+        file.canonicalize().unwrap().to_str().unwrap()
+    );
+}

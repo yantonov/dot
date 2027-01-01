@@ -18,7 +18,9 @@ Dot tool iterates over the current directory (including subdirectories) and crea
 
 Use `--source` and `--target` to override the current directory and `$HOME`.
 Both `dot link` and `dot --dry-run link` reject source and target paths that
-resolve to the same directory. This prevents files from linking to themselves.
+resolve to the same directory. They also reject a target inside the source
+to prevent processing newly created links as source files. The source can
+still be inside the target, as when linking from `$HOME/dotfiles` to `$HOME`.
 
 On Linux, macOS and Windows (Git Bash), filenames and directory paths can
 include spaces and Unicode characters, including emoji. Quote paths that

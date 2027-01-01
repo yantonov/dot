@@ -434,3 +434,40 @@ fn dry_run_rejects_identical_directories_with_default_paths() {
             .contains("source and target directories must differ")
     );
 }
+
+#[test]
+fn rejects_nested_target_before_linking_or_previewing() {
+    let source = tempfile::tempdir().unwrap();
+    let target = tempfile::tempdir_in(source.path()).unwrap();
+    fs::write(source.path().join("bashrc"), "settings").unwrap();
+
+    for args in [&["link"][..], &["--dry-run", "link"][..]] {
+        let output = dot_with_dirs(&source, &target).args(args).output().unwrap();
+        assert!(!output.status.success());
+        assert!(
+            String::from_utf8_lossy(&output.stdout)
+                .contains("target directory must not be inside the source directory")
+        );
+        assert_eq!(fs::read_dir(target.path()).unwrap().count(), 0);
+    }
+}
+
+#[test]
+fn allows_sibling_target_with_shared_name_prefix() {
+    let root = tempfile::tempdir().unwrap();
+    fs::create_dir(root.path().join("config")).unwrap();
+    fs::create_dir(root.path().join("config-old")).unwrap();
+    let status = common::dot()
+        .current_dir(root.path())
+        .args([
+            "--source",
+            "config",
+            "--target",
+            "config-old",
+            "--dry-run",
+            "link",
+        ])
+        .status()
+        .unwrap();
+    assert!(status.success());
+}

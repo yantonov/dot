@@ -153,6 +153,12 @@ pub fn environment(args: &Arguments) -> Result<Environment, String> {
                 source.display()
             ));
         }
+        if target.starts_with(&source) {
+            return Err(format!(
+                "target directory must not be inside the source directory: {}",
+                target.display()
+            ));
+        }
     }
     Ok(env)
 }

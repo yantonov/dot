@@ -11,7 +11,7 @@ pub struct LinkFileOperation {}
 
 fn get_temporary_link_path(target_file_path: &Path) -> PathBuf {
     let mut path = target_file_path.as_os_str().to_os_string();
-    path.push(".dot-tmp");
+    path.push(format!(".dot-tmp-{}", std::process::id()));
     path.into()
 }
 

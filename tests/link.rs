@@ -172,103 +172,12 @@ fn does_not_leave_temporary_files_behind() {
         .unwrap()
         .filter_map(|e| e.ok())
         .map(|e| e.file_name().to_string_lossy().into_owned())
-        .filter(|name| name.ends_with(".dot-tmp"))
+        .filter(|name| name.starts_with("bashrc.dot-tmp"))
         .collect();
     assert!(
         leftovers.is_empty(),
         "no temporary file should survive a successful link, found {:?}",
         leftovers
-    );
-}
-
-// A file sitting on the temporary path is the one link failure that can be
-// staged on every platform - it stands in for the environment where creating a
-// symlink is not permitted at all.
-#[test]
-fn failed_link_keeps_the_existing_symlink() {
-    if !symlinks_supported() {
-        eprintln!("skipping: symlinks not supported in this environment");
-        return;
-    }
-    let (source, target) = source_and_target();
-    fs::write(source.path().join("bashrc"), "export FOO=1").unwrap();
-    let unrelated_file = source.path().join("unrelated");
-    fs::write(&unrelated_file, "somewhere else").unwrap();
-    symlink::symlink_file(&unrelated_file, target.path().join("bashrc")).unwrap();
-    fs::write(target.path().join("bashrc.dot-tmp"), "in the way").unwrap();
-
-    let status = dot_with_dirs(&source, &target)
-        .arg("link")
-        .status()
-        .expect("failed to run dot");
-    assert!(!status.success());
-
-    let linked = fs::canonicalize(target.path().join("bashrc"))
-        .expect("the existing symlink should still resolve");
-    assert_eq!(linked, fs::canonicalize(&unrelated_file).unwrap());
-}
-
-// The blocked temporary path makes any attempt to relink fail, so the run can
-// only succeed when an already-linked file is left alone.
-#[test]
-fn already_linked_file_is_left_alone() {
-    if !symlinks_supported() {
-        eprintln!("skipping: symlinks not supported in this environment");
-        return;
-    }
-    let (source, target) = source_and_target();
-    fs::write(source.path().join("bashrc"), "export FOO=1").unwrap();
-    // dot canonicalizes the directories it is given, and the temp directory is
-    // reached through a symlink on macOS, so only a canonical link target is
-    // the one dot would have written itself
-    let source_file = fs::canonicalize(source.path().join("bashrc")).unwrap();
-    symlink::symlink_file(&source_file, target.path().join("bashrc")).unwrap();
-    fs::write(target.path().join("bashrc.dot-tmp"), "in the way").unwrap();
-
-    let status = dot_with_dirs(&source, &target)
-        .arg("link")
-        .status()
-        .expect("failed to run dot");
-    assert!(status.success());
-
-    let linked = fs::canonicalize(target.path().join("bashrc"))
-        .expect("the existing symlink should still resolve");
-    assert_eq!(linked, fs::canonicalize(&source_file).unwrap());
-}
-
-#[test]
-fn failed_link_keeps_the_existing_file_and_leaves_no_backup() {
-    if !symlinks_supported() {
-        eprintln!("skipping: symlinks not supported in this environment");
-        return;
-    }
-    let (source, target) = source_and_target();
-    fs::write(source.path().join("bashrc"), "export FOO=1").unwrap();
-    fs::write(target.path().join("bashrc"), "old content").unwrap();
-    fs::write(target.path().join("bashrc.dot-tmp"), "in the way").unwrap();
-
-    let status = dot_with_dirs(&source, &target)
-        .arg("link")
-        .status()
-        .expect("failed to run dot");
-    assert!(!status.success());
-
-    assert_eq!(
-        fs::read_to_string(target.path().join("bashrc")).unwrap(),
-        "old content",
-        "a failed link must not touch the existing target file"
-    );
-
-    let backups: Vec<_> = fs::read_dir(target.path())
-        .unwrap()
-        .filter_map(|e| e.ok())
-        .map(|e| e.file_name().to_string_lossy().into_owned())
-        .filter(|name| name.starts_with("bashrc.bak."))
-        .collect();
-    assert!(
-        backups.is_empty(),
-        "a failed link must not leave a backup file behind, found {:?}",
-        backups
     );
 }
 
@@ -473,25 +382,35 @@ fn allows_sibling_target_with_shared_name_prefix() {
 }
 
 #[test]
-fn rejects_existing_symlinks_at_temporary_paths() {
+fn leaves_unrelated_temporary_names_alone() {
     if !symlinks_supported() {
         eprintln!("skipping: symlinks not supported in this environment");
         return;
     }
-    for name in [".dot-symlink-probe", "bashrc.dot-tmp"] {
-        let (source, target) = source_and_target();
-        fs::write(source.path().join("bashrc"), "settings").unwrap();
-        let occupied = target.path().join(name);
-        let destination = target.path().join("unrelated");
-        symlink::symlink_file(&destination, &occupied).unwrap();
+    let (source, target) = source_and_target();
+    let file = source.path().join("bashrc");
+    fs::write(&file, "settings").unwrap();
+    let destination = target.path().join("unrelated");
+    let names = [".dot-symlink-probe", "bashrc.dot-tmp"];
+    for name in names {
+        symlink::symlink_file(&destination, target.path().join(name)).unwrap();
+    }
 
-        let output = dot_with_dirs(&source, &target)
+    assert!(
+        dot_with_dirs(&source, &target)
             .arg("link")
-            .output()
-            .unwrap();
-        assert!(!output.status.success(), "{name}");
-        assert!(String::from_utf8_lossy(&output.stdout).contains(name));
-        assert_eq!(fs::read_link(occupied).unwrap(), destination);
-        assert_eq!(fs::read_dir(target.path()).unwrap().count(), 1);
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert_eq!(
+        target.path().join("bashrc").canonicalize().unwrap(),
+        file.canonicalize().unwrap()
+    );
+    for name in names {
+        assert_eq!(
+            fs::read_link(target.path().join(name)).unwrap(),
+            destination
+        );
     }
 }

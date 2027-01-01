@@ -1,6 +1,5 @@
 use std::path::Path;
 
-const PROBE_LINK_NAME: &str = ".dot-symlink-probe";
 const PROBE_LINK_TARGET_NAME: &str = ".dot-symlink-probe-target";
 
 fn unsupported_message(target_directory: &Path, error: &std::io::Error) -> String {
@@ -21,7 +20,8 @@ fn unsupported_message(target_directory: &Path, error: &std::io::Error) -> Strin
 // before the first file is touched, instead of the same error repeated for
 // every file of the tree.
 pub fn check_symlink_support(target_directory: &Path) -> Result<(), String> {
-    let probe_link_path = target_directory.join(PROBE_LINK_NAME);
+    let probe_link_path =
+        target_directory.join(format!(".dot-symlink-probe-{}", std::process::id()));
     // the probe never points at anything real, so removing it cannot affect
     // whatever else lives in the target directory
     let probe_link_target_path = target_directory.join(PROBE_LINK_TARGET_NAME);

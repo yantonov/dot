@@ -55,11 +55,12 @@ tests/
    `FileOperation::call()`.
 
 4. **Atomic symlink creation**: `LinkFileOperation` creates the symlink at a
-   temporary path (`<target>.dot-tmp`) first, then renames it onto the target.
-   If the rename fails, the temporary link is cleaned up.
+   temporary path (`<target>.dot-tmp-<pid>`) first, then renames it onto the target.
+   If the rename fails, the temporary link is cleaned up. Both the temporary
+   link and the probe use the process ID and fail if the path is occupied.
 
 5. **Upfront symlink probe**: Before `dot link` touches any file, it creates and
-   deletes a single probe symlink (`.dot-symlink-probe`) in the target directory
+   deletes a single probe symlink (`.dot-symlink-probe-<pid>`) in the target directory
    to verify symlink creation is possible — one clear error instead of N
    repeated ones. See `docs/windows.md` for what Windows requires.
 

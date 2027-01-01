@@ -47,3 +47,26 @@ fn manages_nested_unicode_filenames() {
     assert!(!linked.is_symlink());
     assert_eq!(fs::read_to_string(linked).unwrap(), "new");
 }
+
+#[test]
+fn accepts_source_and_target_paths_with_spaces_and_unicode() {
+    let source = tempfile::Builder::new()
+        .prefix("設定 files ")
+        .tempdir()
+        .unwrap();
+    let target = tempfile::Builder::new()
+        .prefix("мои файлы 🚀 ")
+        .tempdir()
+        .unwrap();
+    fs::write(source.path().join("bashrc"), "settings").unwrap();
+    let output = dot_with_dirs(&source, &target)
+        .args(["--dry-run", "link"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let plan = String::from_utf8(output.stdout).unwrap();
+    for dir in [&source, &target] {
+        let path = dir.path().canonicalize().unwrap().join("bashrc");
+        assert!(plan.contains(path.to_str().unwrap()), "{plan}");
+    }
+}

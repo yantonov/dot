@@ -16,7 +16,11 @@ This tool provides you with all the required automation by a single command.
 ## Mechanics
 Dot tool iterates over the current directory (including subdirectories) and creates symbolic links from ${HOME} to all files inside the current directory.
 
-Source, target directories can be paramerized, HOME is the reasonable default.
+Use `--source` and `--target` to override the current directory and `$HOME`.
+On Linux, macOS and Windows (Git Bash), filenames and directory paths can
+include spaces and Unicode characters, including emoji. Quote paths that
+contain spaces, for example `dot --source "./設定 files" --target "$HOME" link`.
+The filesystem’s naming restrictions still apply.
 
 If a symlink resolves to the corresponding source file, `dot check` accepts it
 and `dot link` leaves it unchanged without creating a backup. This includes

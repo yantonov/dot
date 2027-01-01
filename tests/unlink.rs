@@ -31,6 +31,8 @@ fn replaces_symlink_with_a_regular_copy_of_the_source_file() {
     );
     assert_eq!(fs::read_to_string(&linked).unwrap(), "export FOO=1");
 
+    assert_eq!(fs::read_dir(target.path()).unwrap().count(), 1);
+
     // source file itself must be untouched by unlink
     assert_eq!(
         fs::read_to_string(source.path().join("bashrc")).unwrap(),
@@ -104,4 +106,33 @@ fn recognizes_relative_link_through_another_symlink() {
     assert!(!link.is_symlink());
     assert_eq!(fs::read_to_string(link).unwrap(), "settings");
     assert!(target.path().join("alias").is_symlink());
+}
+
+#[cfg(unix)]
+#[test]
+fn failed_copy_preserves_the_original_symlink() {
+    use std::os::unix::fs::PermissionsExt;
+
+    if !symlinks_supported() {
+        eprintln!("skipping: symlinks not supported in this environment");
+        return;
+    }
+    let (source, target) = source_and_target();
+    let file = source.path().join("bashrc");
+    let link = target.path().join("bashrc");
+    fs::write(&file, "settings").unwrap();
+    symlink::symlink_file(&file, &link).unwrap();
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).unwrap();
+    if fs::File::open(&file).is_ok() {
+        eprintln!("skipping: this user can read files without permission");
+        return;
+    }
+
+    let status = dot_with_dirs(&source, &target)
+        .arg("unlink")
+        .status()
+        .unwrap();
+    assert!(!status.success());
+    assert_eq!(fs::read_link(&link).unwrap(), file);
+    assert_eq!(fs::read_dir(target.path()).unwrap().count(), 1);
 }

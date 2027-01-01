@@ -1,3 +1,5 @@
+use std::fs;
+
 use walkdir::DirEntry;
 
 use crate::handlers::utils::file_operation::FileOperation;
@@ -25,8 +27,26 @@ impl FileOperation for UnlinkFileOperation {
             return Ok(());
         }
 
-        std::fs::remove_file(target_file_path).map_err(|e| e.to_string())?;
-        std::fs::copy(source_file_path, target_file_path).map_err(|e| e.to_string())?;
-        Ok(())
+        // A fresh directory keeps the copy on the target filesystem and prevents
+        // fs::copy from overwriting an existing file or following a stale symlink.
+        let staging =
+            target_file_path.with_file_name(format!(".dot-unlink-{}", std::process::id()));
+        #[cfg(unix)]
+        let created = {
+            use std::os::unix::fs::DirBuilderExt;
+            fs::DirBuilder::new().mode(0o700).create(&staging)
+        };
+        #[cfg(not(unix))]
+        let created = fs::create_dir(&staging);
+        created.map_err(|e| e.to_string())?;
+        let copy = staging.join("copy");
+        let result =
+            fs::copy(source_file_path, &copy).and_then(|_| fs::rename(&copy, target_file_path));
+        if result.is_err() {
+            let _ = fs::remove_file(&copy);
+        }
+        result
+            .and(fs::remove_dir(&staging))
+            .map_err(|e| e.to_string())
     }
 }

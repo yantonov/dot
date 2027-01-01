@@ -30,7 +30,8 @@ Two different names can therefore look identical in a listing.
 If a symlink resolves to the corresponding source file, `dot check` accepts it
 and `dot link` leaves it unchanged without creating a backup. This includes
 relative links and chains of symlinks. `dot unlink` replaces only the target
-symlink with a regular copy of the source file.
+symlink with a regular copy of the source file. It prepares the copy first,
+then renames it over the symlink. If copying fails, the symlink stays in place.
 
 Before replacing an existing target file, `dot link` backs up its contents.
 If the target is a dangling symlink (its destination is missing), `dot link`

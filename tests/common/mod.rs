@@ -6,8 +6,7 @@ pub fn dot() -> Command {
     Command::new(env!("CARGO_BIN_EXE_dot"))
 }
 
-// The whole test suite exercises `--source`/`--target` so it never touches
-// the real HOME directory, only these disposable temp dirs.
+// Keep both directories disposable so tests never modify the real HOME.
 pub fn source_and_target() -> (TempDir, TempDir) {
     (
         tempfile::tempdir().expect("source tempdir"),

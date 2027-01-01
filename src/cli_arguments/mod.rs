@@ -143,5 +143,16 @@ pub fn arguments() -> Arguments {
 pub fn environment(args: &Arguments) -> Result<Environment, String> {
     let source_directory = args.source_directory()?;
     let target_directory = args.target_directory()?;
-    system_environment(&source_directory, &target_directory)
+    let env = system_environment(&source_directory, &target_directory)?;
+    if matches!(args.command(), Command::Link(_)) {
+        let source = fs::canonicalize(env.source_directory()).map_err(|e| e.to_string())?;
+        let target = fs::canonicalize(env.target_directory()).map_err(|e| e.to_string())?;
+        if source == target {
+            return Err(format!(
+                "source and target directories must differ: {}",
+                source.display()
+            ));
+        }
+    }
+    Ok(env)
 }

@@ -17,6 +17,9 @@ This tool provides you with all the required automation by a single command.
 Dot tool iterates over the current directory (including subdirectories) and creates symbolic links from ${HOME} to all files inside the current directory.
 
 Use `--source` and `--target` to override the current directory and `$HOME`.
+Both `dot link` and `dot --dry-run link` reject source and target paths that
+resolve to the same directory. This prevents files from linking to themselves.
+
 On Linux, macOS and Windows (Git Bash), filenames and directory paths can
 include spaces and Unicode characters, including emoji. Quote paths that
 contain spaces, for example `dot --source "./設定 files" --target "$HOME" link`.

@@ -402,3 +402,35 @@ fn backs_up_and_replaces_relative_link_to_another_file() {
         .unwrap();
     assert_eq!(fs::read_to_string(backup).unwrap(), "old");
 }
+
+#[test]
+fn rejects_identical_directories_before_linking() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("bashrc");
+    fs::write(&file, "original").unwrap();
+
+    let output = dot_with_dirs(&dir, &dir).arg("link").output().unwrap();
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stdout)
+            .contains("source and target directories must differ")
+    );
+    assert_eq!(fs::read_to_string(file).unwrap(), "original");
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+}
+
+#[test]
+fn dry_run_rejects_identical_directories_with_default_paths() {
+    let dir = tempfile::tempdir().unwrap();
+    let output = common::dot()
+        .current_dir(dir.path())
+        .env("HOME", dir.path().join("."))
+        .args(["--dry-run", "link"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stdout)
+            .contains("source and target directories must differ")
+    );
+}

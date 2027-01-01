@@ -17,6 +17,7 @@ This tool provides you with all the required automation by a single command.
 Dot tool iterates over the current directory (including subdirectories) and creates symbolic links from ${HOME} to all files inside the current directory.
 
 Use `--source` and `--target` to override the current directory and `$HOME`.
+You only need to set `$HOME` if you omit `--target`.
 Both `dot link` and `dot --dry-run link` reject source and target paths that
 resolve to the same directory. They also reject a target inside the source
 to prevent processing newly created links as source files. The source can

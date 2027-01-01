@@ -36,7 +36,13 @@ pub fn system_environment(
 ) -> Result<Environment, String> {
     let default_env = DefaultEnvironment {};
     Ok(Environment {
-        source_directory: source.clone().unwrap_or(default_env.source_directory()?),
-        target_directory: target.clone().unwrap_or(default_env.target_directory()?),
+        source_directory: match source {
+            Some(path) => path.clone(),
+            None => default_env.source_directory()?,
+        },
+        target_directory: match target {
+            Some(path) => path.clone(),
+            None => default_env.target_directory()?,
+        },
     })
 }

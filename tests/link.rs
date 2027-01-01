@@ -418,3 +418,33 @@ fn leaves_unrelated_temporary_names_alone() {
         );
     }
 }
+
+#[test]
+fn explicit_target_works_without_home() {
+    let (source, target) = source_and_target();
+    fs::write(source.path().join("bashrc"), "settings").unwrap();
+
+    let output = dot_with_dirs(&source, &target)
+        .env_remove("HOME")
+        .args(["--dry-run", "link"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert!(String::from_utf8_lossy(&output.stdout).contains("bashrc"));
+}
+
+#[test]
+fn default_target_requires_home() {
+    let source = tempfile::tempdir().unwrap();
+    let output = common::dot()
+        .current_dir(source.path())
+        .env_remove("HOME")
+        .args(["--dry-run", "link"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stderr)
+            .contains("HOME environment variable is not defined")
+    );
+}

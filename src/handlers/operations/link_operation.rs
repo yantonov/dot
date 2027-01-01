@@ -72,23 +72,9 @@ impl LinkFileOperation {
         source_file_path: &Path,
     ) -> Result<PathBuf, String> {
         let temporary_link_path = get_temporary_link_path(target_file_path);
-        match std::fs::symlink_metadata(temporary_link_path.as_path()) {
-            Ok(metadata) if metadata.file_type().is_symlink() => {
-                std::fs::remove_file(temporary_link_path.as_path()).map_err(|e| e.to_string())?;
-            }
-            // anything else at that path was not left there by dot, removing it
-            // could destroy a real file
-            Ok(_) => {
-                return Err(format!(
-                    "{} already exists and is not a symbolic link",
-                    temporary_link_path.display()
-                ));
-            }
-            Err(_) => {}
-        }
-        symlink::symlink_file(source_file_path, temporary_link_path.as_path())
-            .map(|_| temporary_link_path)
-            .map_err(|e| e.to_string())
+        symlink::symlink_file(source_file_path, &temporary_link_path)
+            .map_err(|e| format!("{}: {}", temporary_link_path.display(), e))?;
+        Ok(temporary_link_path)
     }
 
     fn discard(&self, temporary_link_path: &Path, backup_file_path: &Option<PathBuf>) {

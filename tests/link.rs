@@ -471,3 +471,27 @@ fn allows_sibling_target_with_shared_name_prefix() {
         .unwrap();
     assert!(status.success());
 }
+
+#[test]
+fn rejects_existing_symlinks_at_temporary_paths() {
+    if !symlinks_supported() {
+        eprintln!("skipping: symlinks not supported in this environment");
+        return;
+    }
+    for name in [".dot-symlink-probe", "bashrc.dot-tmp"] {
+        let (source, target) = source_and_target();
+        fs::write(source.path().join("bashrc"), "settings").unwrap();
+        let occupied = target.path().join(name);
+        let destination = target.path().join("unrelated");
+        symlink::symlink_file(&destination, &occupied).unwrap();
+
+        let output = dot_with_dirs(&source, &target)
+            .arg("link")
+            .output()
+            .unwrap();
+        assert!(!output.status.success(), "{name}");
+        assert!(String::from_utf8_lossy(&output.stdout).contains(name));
+        assert_eq!(fs::read_link(occupied).unwrap(), destination);
+        assert_eq!(fs::read_dir(target.path()).unwrap().count(), 1);
+    }
+}

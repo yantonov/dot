@@ -35,6 +35,9 @@ relative links and chains of symlinks. `dot unlink` replaces only the target
 symlink with a regular copy of the source file. It prepares the copy first,
 then renames it over the symlink. If copying fails, the symlink stays in place.
 
+If the temporary path for a symlink or its capability probe is already
+occupied, `dot link` reports an error and leaves that entry untouched.
+
 Before replacing an existing target file, `dot link` backs up its contents.
 If the target is a dangling symlink (its destination is missing), `dot link`
 replaces it without saving the old link or its destination path.

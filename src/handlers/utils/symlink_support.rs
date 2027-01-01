@@ -26,24 +26,12 @@ pub fn check_symlink_support(target_directory: &Path) -> Result<(), String> {
     // whatever else lives in the target directory
     let probe_link_target_path = target_directory.join(PROBE_LINK_TARGET_NAME);
 
-    match std::fs::symlink_metadata(probe_link_path.as_path()) {
-        Ok(metadata) if metadata.file_type().is_symlink() => {
-            std::fs::remove_file(probe_link_path.as_path()).map_err(|e| e.to_string())?;
+    symlink::symlink_file(&probe_link_target_path, &probe_link_path).map_err(|error| {
+        if error.kind() == std::io::ErrorKind::AlreadyExists {
+            format!("{} already exists", probe_link_path.display())
+        } else {
+            unsupported_message(target_directory, &error)
         }
-        Ok(_) => {
-            return Err(format!(
-                "{} already exists and is not a symbolic link",
-                probe_link_path.display()
-            ));
-        }
-        Err(_) => {}
-    }
-
-    match symlink::symlink_file(probe_link_target_path.as_path(), probe_link_path.as_path()) {
-        Ok(_) => {
-            let _ = std::fs::remove_file(probe_link_path.as_path());
-            Ok(())
-        }
-        Err(e) => Err(unsupported_message(target_directory, &e)),
-    }
+    })?;
+    std::fs::remove_file(probe_link_path).map_err(|e| e.to_string())
 }

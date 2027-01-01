@@ -17,9 +17,9 @@ struct Opts {
     #[clap(subcommand)]
     command: Command,
     #[clap(short, long, help = "Repository/source path")]
-    source: Option<String>,
+    source: Option<PathBuf>,
     #[clap(short, long, help = "Target path")]
-    target: Option<String>,
+    target: Option<PathBuf>,
 }
 
 #[derive(Parser)]
@@ -87,18 +87,25 @@ pub struct Arguments {
     args: Opts,
 }
 
-fn validate_dir(path: &Option<String>, title: &str) -> Result<Option<PathBuf>, String> {
+fn validate_dir(path: &Option<PathBuf>, title: &str) -> Result<Option<PathBuf>, String> {
     match path {
         None => Ok(None),
         Some(p) => {
-            let path_buf = PathBuf::from(p);
-            if !path_buf.exists() {
-                Err(format!("Path '{}' '{}' does not exists", title, p))
-            } else if !path_buf.is_dir() {
-                Err(format!("Path '{}' '{}' is not a directory", title, p))
+            if !p.exists() {
+                Err(format!(
+                    "Path '{}' '{}' does not exists",
+                    title,
+                    p.display()
+                ))
+            } else if !p.is_dir() {
+                Err(format!(
+                    "Path '{}' '{}' is not a directory",
+                    title,
+                    p.display()
+                ))
             } else {
-                let canonical_path_buf = fs::canonicalize(&path_buf)
-                    .map_err(|_| format!("cannot canonicalize '{}', '{}'", title, p))?;
+                let canonical_path_buf = fs::canonicalize(p)
+                    .map_err(|_| format!("cannot canonicalize '{}', '{}'", title, p.display()))?;
                 Ok(Some(canonical_path_buf))
             }
         }

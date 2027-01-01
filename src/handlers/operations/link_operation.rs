@@ -9,13 +9,10 @@ use crate::handlers::utils::file_utils::{is_linked_to_source, target_path};
 
 pub struct LinkFileOperation {}
 
-fn get_temporary_link_path(target_file_path: &Path) -> Result<PathBuf, String> {
-    let path_str: String = [
-        target_file_path.to_str().ok_or("cannot get file name")?,
-        ".dot-tmp",
-    ]
-    .join("");
-    Ok(Path::new(&path_str).to_path_buf())
+fn get_temporary_link_path(target_file_path: &Path) -> PathBuf {
+    let mut path = target_file_path.as_os_str().to_os_string();
+    path.push(".dot-tmp");
+    path.into()
 }
 
 impl LinkFileOperation {
@@ -24,7 +21,7 @@ impl LinkFileOperation {
             return Ok(None);
         }
 
-        let backup_file_path = get_backup_file_path(target_path)?;
+        let backup_file_path = get_backup_file_path(target_path);
         let backup_file_path_result = backup_file_path.clone();
 
         std::fs::copy(target_path, backup_file_path)
@@ -37,9 +34,9 @@ impl LinkFileOperation {
         context: &FileOperationContext<'_>,
         target_file_path: &Path,
         source_file_path: &Path,
-    ) -> Result<(), String> {
+    ) {
         if target_file_path.exists() {
-            let backup_file_path = get_backup_file_path(target_file_path)?;
+            let backup_file_path = get_backup_file_path(target_file_path);
             context.logger().log_dry_run_plan(&format!(
                 "would back up {} to {}, then link it to {}",
                 target_file_path.display(),
@@ -53,7 +50,6 @@ impl LinkFileOperation {
                 source_file_path.display()
             ));
         }
-        Ok(())
     }
 
     fn create_parent_directory(&self, target_file_path: &Path) -> Result<(), String> {
@@ -75,7 +71,7 @@ impl LinkFileOperation {
         target_file_path: &Path,
         source_file_path: &Path,
     ) -> Result<PathBuf, String> {
-        let temporary_link_path = get_temporary_link_path(target_file_path)?;
+        let temporary_link_path = get_temporary_link_path(target_file_path);
         match std::fs::symlink_metadata(temporary_link_path.as_path()) {
             Ok(metadata) if metadata.file_type().is_symlink() => {
                 std::fs::remove_file(temporary_link_path.as_path()).map_err(|e| e.to_string())?;
@@ -114,7 +110,8 @@ impl FileOperation for LinkFileOperation {
         }
 
         if context.dry_run() {
-            return self.describe_plan(context, target_file_path, source_file_path);
+            self.describe_plan(context, target_file_path, source_file_path);
+            return Ok(());
         }
 
         self.create_parent_directory(target_file_path)?;

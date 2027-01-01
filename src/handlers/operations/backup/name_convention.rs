@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -25,13 +26,14 @@ fn is_timestamp(s: &str) -> bool {
         })
 }
 
-pub fn is_backup_file(original_file: &str) -> impl Fn(&str) -> bool {
-    let prefix = format!("{}.bak.", original_file);
-    move |file_to_test| {
-        file_to_test
-            .strip_prefix(prefix.as_str())
-            .is_some_and(is_timestamp)
-    }
+pub fn is_backup_file(original: impl AsRef<OsStr>, candidate: impl AsRef<OsStr>) -> bool {
+    candidate
+        .as_ref()
+        .as_encoded_bytes()
+        .strip_prefix(original.as_ref().as_encoded_bytes())
+        .and_then(|suffix| suffix.strip_prefix(b".bak."))
+        .and_then(|timestamp| std::str::from_utf8(timestamp).ok())
+        .is_some_and(is_timestamp)
 }
 
 // Converts a day count since 1970-01-01 (UTC) into a (year, month, day)
@@ -70,14 +72,11 @@ fn get_timestamp_string() -> String {
     )
 }
 
-pub fn get_backup_file_path(file_path: &Path) -> Result<PathBuf, String> {
-    let path_str: String = [
-        file_path.to_str().ok_or("cannot get file name")?,
-        ".bak.",
-        &get_timestamp_string(),
-    ]
-    .join("");
-    Ok(Path::new(&path_str).to_path_buf())
+pub fn get_backup_file_path(file_path: &Path) -> PathBuf {
+    let mut path = file_path.as_os_str().to_os_string();
+    path.push(".bak.");
+    path.push(get_timestamp_string());
+    path.into()
 }
 
 #[cfg(test)]
@@ -131,18 +130,20 @@ mod tests {
 
     #[test]
     fn backup_file_pattern_test() {
-        assert!(is_backup_file("test")("test.bak.2020-01-01_12-01-01"));
-        assert!(is_backup_file("test.bak")(
+        assert!(is_backup_file("test", "test.bak.2020-01-01_12-01-01"));
+        assert!(is_backup_file(
+            "test.bak",
             "test.bak.bak.2020-01-01_12-01-01"
         ));
     }
 
     #[test]
     fn not_backup_file_pattern_test() {
-        assert!(!is_backup_file("test.txt")("test.txt"));
-        assert!(!is_backup_file("test.txt")("test.txt.bak"));
-        assert!(!is_backup_file("test.txt")("test.txt.bak.2020-01-01"));
-        assert!(!is_backup_file("prefix")(
+        assert!(!is_backup_file("test.txt", "test.txt"));
+        assert!(!is_backup_file("test.txt", "test.txt.bak"));
+        assert!(!is_backup_file("test.txt", "test.txt.bak.2020-01-01"));
+        assert!(!is_backup_file(
+            "prefix",
             "prefix_test.txt.bak.2020-01-01_12-01-01"
         ));
     }

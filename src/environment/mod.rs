@@ -24,9 +24,9 @@ impl DefaultEnvironment {
     }
 
     fn target_directory(&self) -> Result<PathBuf, String> {
-        env::var("HOME")
-            .map(|home| Path::new(&home).to_path_buf())
-            .map_err(|_| "HOME environment variable is not defined".to_string())
+        env::var_os("HOME")
+            .map(PathBuf::from)
+            .ok_or_else(|| "HOME environment variable is not defined".to_string())
     }
 }
 

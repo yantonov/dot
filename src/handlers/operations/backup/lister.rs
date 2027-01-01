@@ -14,20 +14,11 @@ pub fn list_backup_files(
         .parent()
         .ok_or("cannot get parent directory")?;
 
-    let file_name = entry.file_name().to_str().ok_or("cannot get file name")?;
-    let backup_checker = is_backup_file(file_name);
-
     Ok(WalkDir::new(target_file_directory)
         .max_depth(1)
         .sort_by(|a, b| a.file_name().cmp(b.file_name()))
         .into_iter()
         .filter_map(|entry| entry.ok())
-        .filter(|entry| {
-            if let Some(filename) = entry.file_name().to_str() {
-                backup_checker(filename)
-            } else {
-                false
-            }
-        })
+        .filter(|candidate| is_backup_file(entry.file_name(), candidate.file_name()))
         .collect())
 }

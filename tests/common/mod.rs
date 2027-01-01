@@ -17,12 +17,10 @@ pub fn source_and_target() -> (TempDir, TempDir) {
 
 pub fn dot_with_dirs(source: &TempDir, target: &TempDir) -> Command {
     let mut cmd = dot();
-    cmd.args([
-        "--source",
-        source.path().to_str().unwrap(),
-        "--target",
-        target.path().to_str().unwrap(),
-    ]);
+    cmd.arg("--source")
+        .arg(source.path())
+        .arg("--target")
+        .arg(target.path());
     cmd
 }
 

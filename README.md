@@ -54,11 +54,16 @@ No specific layout (directory structure) or additional configuration files are r
 dot link
 ```
 
-Use `--dry-run` with `link`, `unlink`, or `backup remove` to see what would be done, without making any changes:
+Use `--dry-run` with `link`, `unlink`, or `backup remove` to preview the changes
+`dot` would attempt without modifying the filesystem.
 
 ```
 dot --dry-run link
 ```
+
+A successful dry run does not guarantee that the command will succeed.
+Permissions, conflicting paths or insufficient disk space can still prevent
+`dot` from making the changes.
 
 Listings, verbose messages and dry-run plans go to stdout. Errors go to stderr.
 If a directory cannot be read, `dot` reports the error, continues with other

@@ -10,9 +10,7 @@ impl FileOperation for ListBackupOperation {
     fn call(&self, context: &FileOperationContext<'_>, entry: &DirEntry) -> Result<(), String> {
         let files = list_backup_files(context, entry)?;
         for entry in files {
-            if let Some(filename) = entry.path().to_str() {
-                println!("{}", filename);
-            }
+            println!("{}", entry.path().display());
         }
         Ok(())
     }

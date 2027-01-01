@@ -20,7 +20,9 @@ Use `--source` and `--target` to override the current directory and `$HOME`.
 On Linux, macOS and Windows (Git Bash), filenames and directory paths can
 include spaces and Unicode characters, including emoji. Quote paths that
 contain spaces, for example `dot --source "./設定 files" --target "$HOME" link`.
-The filesystem’s naming restrictions still apply.
+The filesystem’s naming restrictions still apply. For names outside Unicode,
+`dot list` and `dot backup list` may display replacement characters (�).
+Two different names can therefore look identical in a listing.
 
 If a symlink resolves to the corresponding source file, `dot check` accepts it
 and `dot link` leaves it unchanged without creating a backup. This includes

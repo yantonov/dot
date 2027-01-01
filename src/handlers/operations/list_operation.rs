@@ -6,10 +6,7 @@ pub struct ListFileOperation {}
 
 impl FileOperation for ListFileOperation {
     fn call(&self, _: &FileOperationContext, entry: &DirEntry) -> Result<(), String> {
-        let repository_file_path = entry.path();
-        if let Some(value) = repository_file_path.to_str() {
-            println!("{}", value);
-        }
+        println!("{}", entry.path().display());
         Ok(())
     }
 }

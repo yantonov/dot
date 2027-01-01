@@ -70,3 +70,27 @@ fn accepts_source_and_target_paths_with_spaces_and_unicode() {
         assert!(plan.contains(path.to_str().unwrap()), "{plan}");
     }
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn lists_unrepresentable_names_without_skipping_them() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let (source, target) = source_and_target();
+    let file = source.path().join(OsStr::from_bytes(b"settings-\xff"));
+    let backup = target
+        .path()
+        .join(OsStr::from_bytes(b"settings-\xff.bak.2025-01-02_03-04-05"));
+    fs::write(&file, "new").unwrap();
+    fs::write(&backup, "old").unwrap();
+
+    for (args, path) in [(&["list"][..], file), (&["backup", "list"][..], backup)] {
+        let output = dot_with_dirs(&source, &target).args(args).output().unwrap();
+        assert!(output.status.success());
+        assert_eq!(
+            String::from_utf8(output.stdout).unwrap().trim_end(),
+            path.canonicalize().unwrap().to_string_lossy()
+        );
+    }
+}
